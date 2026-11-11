@@ -29,9 +29,9 @@ $ cd ~/Downloads
 
 ### Step 3: install policies
 
-> Heads-up: install script quits Firefox… save work first.
->
 > Heads-up: `sudo` asks for account password.
+>
+> Heads-up: install script quits Firefox… save work first or add `--no-quit` (policies apply next time Firefox starts).
 >
 > Heads-up: DNS over HTTPS is configured without fallback to system DNS which breaks captive portals (Wi-Fi login pages) and hostnames only known to local network DNS server (such as `http://router`)… use OS default browser (Safari on macOS) to log in to captive portals (IP addresses, localhost and `.local` hostnames are not affected).
 >
@@ -101,7 +101,7 @@ Start Firefox.
 
 ### Files
 
-[firefox-policies.json](./firefox-policies.json) holds the policies as a flat object sorted alphabetically and serves both platforms. [firefox-policies.sh](./firefox-policies.sh) installs the file found next to it, or the one given as argument, after quitting Firefox… `--exclude` leaves a top-level policy out and fails on a name the file does not have, so settings nested inside a policy (setting `SanitizeOnShutdown.Locked` to `false`, for instance) still require editing the file. On macOS it converts the policies to a plist, adds `EnterprisePoliciesEnabled` and writes `/Library/Preferences/org.mozilla.firefox.plist`, the file Mozilla documents for [policies on macOS](https://support.mozilla.org/kb/managing-policies-macos-desktops) outside an MDM (`/Library/Managed Preferences` belongs to configuration profiles… macOS regenerates that folder from installed profiles at startup, so a file written there by hand is gone after a reboot)… set `FIREFOX_BUNDLE_ID` to `org.mozilla.nightly` or `org.mozilla.firefoxdeveloperedition` to target another build. On Linux it needs `python3`, wraps them in `{"policies": …}` and writes `/etc/firefox/policies/policies.json`, which the `.deb`, Snap and Mozilla tarball builds all read. Policies are documented in Mozilla’s [policy templates](https://mozilla.github.io/policy-templates/) and the [Firefox administrator reference](https://firefox-admin-docs.mozilla.org/).
+[firefox-policies.json](./firefox-policies.json) holds the policies as a flat object sorted alphabetically and serves both platforms. [firefox-policies.sh](./firefox-policies.sh) installs the file found next to it, or the one given as argument, after quitting Firefox (policies are read at startup… `--no-quit` leaves it running and policies apply next time it starts). `--exclude` leaves a top-level policy out and fails on a name the file does not have, so settings nested inside a policy (setting `SanitizeOnShutdown.Locked` to `false`, for instance) still require editing the file. On macOS it converts the policies to a plist, adds `EnterprisePoliciesEnabled` and writes `/Library/Preferences/org.mozilla.firefox.plist`, the file Mozilla documents for [policies on macOS](https://support.mozilla.org/kb/managing-policies-macos-desktops) outside an MDM (`/Library/Managed Preferences` belongs to configuration profiles… macOS regenerates that folder from installed profiles at startup, so a file written there by hand is gone after a reboot)… set `FIREFOX_BUNDLE_ID` to `org.mozilla.nightly` or `org.mozilla.firefoxdeveloperedition` to target another build. On Linux it needs `python3`, wraps them in `{"policies": …}` and writes `/etc/firefox/policies/policies.json`, which the `.deb`, Snap and Mozilla tarball builds all read. Policies are documented in Mozilla’s [policy templates](https://mozilla.github.io/policy-templates/) and the [Firefox administrator reference](https://firefox-admin-docs.mozilla.org/).
 
 ### Quirks
 

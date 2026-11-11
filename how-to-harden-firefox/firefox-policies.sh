@@ -3,12 +3,14 @@
 # Provision (or remove) Firefox enterprise policies on macOS and Linux.
 #
 # Usage:
-#   sudo sh firefox-policies.sh install [--exclude policy]… [policies.json]
-#   sudo sh firefox-policies.sh uninstall
+#   sudo sh firefox-policies.sh install [--exclude policy]… [--no-quit] [policies.json]
+#   sudo sh firefox-policies.sh uninstall [--no-quit]
 #
 # Policies default to firefox-policies.json next to this script… --exclude
 # leaves a top-level policy out (DNSOverHTTPS when DNS is already handled
-# upstream, for instance) and fails on a name the file does not have. On macOS they
+# upstream, for instance) and fails on a name the file does not have. Firefox
+# reads policies at startup, so the script quits it first… --no-quit leaves it
+# running and the policies apply the next time it starts. On macOS they
 # are converted to /Library/Preferences/org.mozilla.firefox.plist with
 # EnterprisePoliciesEnabled set, the file Mozilla documents for policies outside
 # an MDM (/Library/Managed Preferences belongs to configuration profiles… macOS
@@ -99,6 +101,10 @@ esac
 
 quit_firefox() {
   if firefox_running; then
+    if [ -n "$no_quit" ]; then
+      firefox_left_running=1
+      return
+    fi
     printf 'Quitting Firefox…\n'
     ask_firefox_to_quit
     i=0
@@ -114,12 +120,18 @@ command="${1:-}"
 [ $# -eq 0 ] || shift
 excludes=""
 json=""
+no_quit=""
+firefox_left_running=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --exclude)
       [ -n "${2:-}" ] || die "--exclude requires a policy name"
       excludes="$excludes $2"
       shift 2
+      ;;
+    --no-quit)
+      no_quit=1
+      shift
       ;;
     -*)
       die "Unknown option: $1"
@@ -155,11 +167,15 @@ case "$command" in
     reload_policies
 
     printf 'Installed %s\n' "$policy_file"
-    printf 'Open Firefox and check about:policies — every policy should be listed as Active with no errors.\n'
+    if [ -n "$firefox_left_running" ]; then
+      printf 'Restart Firefox and check about:policies — every policy should be listed as Active with no errors.\n'
+    else
+      printf 'Open Firefox and check about:policies — every policy should be listed as Active with no errors.\n'
+    fi
     ;;
 
   uninstall)
-    [ -z "$json$excludes" ] || die "Usage: sudo sh $0 uninstall"
+    [ -z "$json$excludes" ] || die "Usage: sudo sh $0 uninstall [--no-quit]"
 
     quit_firefox
 
@@ -167,12 +183,15 @@ case "$command" in
       rm "$policy_file"
       reload_policies
       printf 'Removed %s\n' "$policy_file"
+      if [ -n "$firefox_left_running" ]; then
+        printf 'Restart Firefox to apply changes.\n'
+      fi
     else
       printf 'Nothing to remove (%s not found).\n' "$policy_file"
     fi
     ;;
 
   *)
-    die "Usage: sudo sh $0 install [--exclude policy]… [policies.json] | uninstall"
+    die "Usage: sudo sh $0 install [--exclude policy]… [--no-quit] [policies.json] | uninstall [--no-quit]"
     ;;
 esac
