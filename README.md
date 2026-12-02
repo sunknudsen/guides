@@ -2,7 +2,7 @@
 
 Configure hardware and software for more privacy and security (or superproductivity).
 
-- [How to harden Firefox](./how-to-harden-firefox/README.md)… hardens Firefox on macOS and Linux against the sites visited, the network in between and Mozilla itself, using enterprise policies alone.
+- [How to harden Firefox](./how-to-harden-firefox/README.md)… hardens Firefox on macOS, Linux and Windows against the sites visited, the network in between and Mozilla itself, using enterprise policies alone.
 
 Looking for the privacy guides [archive](/archive)?
 
