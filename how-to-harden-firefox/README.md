@@ -1,6 +1,6 @@
 # How to harden Firefox
 
-This guide hardens Firefox on macOS and Linux against the three parties that watch browsing by default: the sites visited, the network in between and Mozilla itself. Everything is done with [enterprise policies](https://mozilla.github.io/policy-templates/), which Firefox enforces and reports on… see [technical notes](#technical-notes) for how the files are applied and the quirks behind the policies.
+This guide hardens Firefox on macOS, Linux and Windows against the three parties that watch browsing by default: the sites visited, the network in between and Mozilla itself. Everything is done with [enterprise policies](https://mozilla.github.io/policy-templates/), which Firefox enforces and reports on… see [technical notes](#technical-notes) for how the files are applied and the quirks behind the policies.
 
 ## Highlights
 
@@ -15,9 +15,13 @@ This guide hardens Firefox on macOS and Linux against the three parties that wat
 
 ### Step 1: install or update [Firefox](https://www.firefox.com/)
 
-Go to [https://www.firefox.com/](https://www.firefox.com/), download and install Firefox, or, with Firefox already installed, open “About Firefox” from the Firefox menu (Help menu on Linux) to update.
+> Heads-up: the Windows instructions are for Firefox downloaded directly from Mozilla.
 
-### Step 2: go to Downloads folder in Terminal
+Go to [https://www.firefox.com/](https://www.firefox.com/) to download and install Firefox. To update an existing installation, open “About Firefox” from the Firefox menu on macOS or the Help menu on Linux and Windows.
+
+### Step 2: go to Downloads folder
+
+#### On macOS and Linux
 
 > Heads-up: on Linux in a language other than English, Downloads folder has a translated name (`Téléchargements` in French, for instance)… use that name instead.
 
@@ -27,13 +31,25 @@ Open Terminal, paste command below and press <kbd>Enter</kbd>.
 $ cd ~/Downloads
 ```
 
+#### On Windows
+
+> Heads-up: use “Run as administrator” only for installations in Program Files or another folder that only administrators can change… open Windows PowerShell normally for installations in a user folder.
+
+In File Explorer, hold <kbd>Shift</kbd>, right-click Downloads folder and select “Copy as path”. Open Windows PowerShell from Start menu. In the Windows examples, paste only the text after the `$` prompt and press <kbd>Enter</kbd>.
+
+```console
+$ Set-Location -LiteralPath ((Get-Clipboard).Trim('"'))
+```
+
 ### Step 3: install policies
+
+> Heads-up: DNS over HTTPS is configured without fallback to system DNS which breaks captive portals (Wi-Fi login pages) and hostnames only known to local network DNS server (such as `http://router`)… use OS default browser (Safari on macOS) to log in to captive portals (IP addresses, localhost and `.local` hostnames are not affected).
+
+#### On macOS and Linux
 
 > Heads-up: `sudo` asks for account password.
 >
 > Heads-up: install script quits Firefox… save work first or add `--no-quit` (policies apply next time Firefox starts).
->
-> Heads-up: DNS over HTTPS is configured without fallback to system DNS which breaks captive portals (Wi-Fi login pages) and hostnames only known to local network DNS server (such as `http://router`)… use OS default browser (Safari on macOS) to log in to captive portals (IP addresses, localhost and `.local` hostnames are not affected).
 >
 > Heads-up: with DNS already handled upstream (a Pi-hole, a VPN that provides DNS), add `--exclude DNSOverHTTPS` to the install command so Firefox keeps using that resolver… the script remembers nothing between runs, so pass exclusions again when updating policies.
 
@@ -45,6 +61,30 @@ $ curl --fail --remote-name https://raw.githubusercontent.com/sunknudsen/guides/
 $ curl --fail --remote-name https://raw.githubusercontent.com/sunknudsen/guides/refs/heads/main/how-to-harden-firefox/firefox-policies.sh
 
 $ sudo sh firefox-policies.sh install
+```
+
+#### On Windows
+
+> Heads-up: the script replaces any existing `policies.json` for this Firefox installation and keeps a copy for uninstall.
+>
+> Heads-up: with DNS already handled upstream (a Pi-hole, a VPN that provides DNS), add `-Exclude DNSOverHTTPS` to the install command so Firefox keeps using that resolver… pass exclusions again when updating policies.
+
+Download [firefox-policies.json](./firefox-policies.json) and [firefox-policies.ps1](./firefox-policies.ps1) to Downloads folder and quit Firefox.
+
+For a custom installation or when more than one installation is found, run the first three commands below. Then copy the path of the folder containing `firefox.exe` with “Copy as path” and add `-FirefoxDirectory ((Get-Clipboard).Trim('"'))` to both installer commands. Use the same Firefox folder for updates and removal.
+
+Preview the change with `-WhatIf`. Confirm that the path shown is for the intended Firefox installation before running the final command.
+
+```console
+$ Set-Location -LiteralPath ((Get-Clipboard).Trim('"'))
+
+$ Set-ExecutionPolicy -Scope Process RemoteSigned
+
+$ Unblock-File -LiteralPath .\firefox-policies.ps1
+
+$ .\firefox-policies.ps1 Install -WhatIf
+
+$ .\firefox-policies.ps1 Install
 ```
 
 ### Step 4: start Firefox and check policies
@@ -65,9 +105,11 @@ Start Firefox, paste “about:policies” in address bar and press <kbd>Enter</k
 
 ## Update policies
 
+### On macOS and Linux
+
 > Heads-up: the script remembers nothing between runs… pass the same `--exclude` option as in [step 3](#step-3-install-policies), if any.
 
-Quit Firefox, go to Downloads folder in Terminal (see [step 2](#step-2-go-to-downloads-folder-in-terminal)), download latest files and install policies again.
+Quit Firefox, open Terminal, download latest files and install policies again.
 
 ```console
 $ cd ~/Downloads
@@ -81,11 +123,31 @@ $ sudo sh firefox-policies.sh install
 
 Start Firefox.
 
+### On Windows
+
+> Heads-up: pass the same `-Exclude` or `-FirefoxDirectory` options as during setup, if any.
+
+Quit Firefox and replace both downloaded files with the latest [firefox-policies.json](./firefox-policies.json) and [firefox-policies.ps1](./firefox-policies.ps1). In File Explorer, hold <kbd>Shift</kbd>, right-click Downloads folder and select “Copy as path”. Open Windows PowerShell as administrator for installations in an administrator-only folder such as Program Files. For a custom path, copy the Firefox folder path after the first three commands.
+
+```console
+$ Set-Location -LiteralPath ((Get-Clipboard).Trim('"'))
+
+$ Set-ExecutionPolicy -Scope Process RemoteSigned
+
+$ Unblock-File -LiteralPath .\firefox-policies.ps1
+
+$ .\firefox-policies.ps1 Install
+```
+
+Start Firefox and check “about:policies”.
+
 ## Want things back the way they were before following this guide?
 
 > Heads-up: policies override settings without changing them, so Firefox returns to whatever each setting was before… data cleared when Firefox closed while policies were active is not restored.
 
-Quit Firefox, go to Downloads folder in Terminal (see [step 2](#step-2-go-to-downloads-folder-in-terminal)), remove policies and delete downloaded files.
+### On macOS and Linux
+
+Quit Firefox, open Terminal, remove policies and delete downloaded files.
 
 ```console
 $ cd ~/Downloads
@@ -97,11 +159,31 @@ $ rm firefox-policies.json firefox-policies.sh
 
 Start Firefox.
 
+### On Windows
+
+> Heads-up: uninstall restores the previous policy file if there was one… pass the same `-FirefoxDirectory` option as during setup, if any.
+
+Quit Firefox. In File Explorer, hold <kbd>Shift</kbd>, right-click Downloads folder and select “Copy as path”. Open Windows PowerShell as administrator for installations in an administrator-only folder such as Program Files. For a custom path, copy the Firefox folder path after the first three commands.
+
+```console
+$ Set-Location -LiteralPath ((Get-Clipboard).Trim('"'))
+
+$ Set-ExecutionPolicy -Scope Process RemoteSigned
+
+$ Unblock-File -LiteralPath .\firefox-policies.ps1
+
+$ .\firefox-policies.ps1 Uninstall
+```
+
+Delete the downloaded files in File Explorer and start Firefox.
+
 ## Technical notes
 
 ### Files
 
-[firefox-policies.json](./firefox-policies.json) holds the policies as a flat object sorted alphabetically and serves both platforms. [firefox-policies.sh](./firefox-policies.sh) installs the file found next to it, or the one given as argument, after quitting Firefox (policies are read at startup… `--no-quit` leaves it running and policies apply next time it starts). `--exclude` leaves a top-level policy out and fails on a name the file does not have, so settings nested inside a policy (setting `SanitizeOnShutdown.Locked` to `false`, for instance) still require editing the file. On macOS it converts the policies to a plist, adds `EnterprisePoliciesEnabled` and writes `/Library/Preferences/org.mozilla.firefox.plist`, the file Mozilla documents for [policies on macOS](https://support.mozilla.org/kb/managing-policies-macos-desktops) outside an MDM (`/Library/Managed Preferences` belongs to configuration profiles… macOS regenerates that folder from installed profiles at startup, so a file written there by hand is gone after a reboot)… set `FIREFOX_BUNDLE_ID` to `org.mozilla.nightly` or `org.mozilla.firefoxdeveloperedition` to target another build. On Linux it needs `python3`, wraps them in `{"policies": …}` and writes `/etc/firefox/policies/policies.json`, which the `.deb`, Snap and Mozilla tarball builds all read. Policies are documented in Mozilla’s [policy templates](https://mozilla.github.io/policy-templates/) and the [Firefox administrator reference](https://firefox-admin-docs.mozilla.org/).
+[firefox-policies.json](./firefox-policies.json) holds the policies as a flat object sorted alphabetically and serves all three platforms. [firefox-policies.sh](./firefox-policies.sh) installs the file found next to it, or the one given as argument, after quitting Firefox (policies are read at startup… `--no-quit` leaves it running and policies apply next time it starts). `--exclude` leaves a top-level policy out and fails on a name the file does not have, so settings nested inside a policy (setting `SanitizeOnShutdown.Locked` to `false`, for instance) still require editing the file. On macOS it converts the policies to a plist, adds `EnterprisePoliciesEnabled` and writes `/Library/Preferences/org.mozilla.firefox.plist`, the file Mozilla documents for [policies on macOS](https://support.mozilla.org/kb/managing-policies-macos-desktops) outside an MDM (`/Library/Managed Preferences` belongs to configuration profiles… macOS regenerates that folder from installed profiles at startup, so a file written there by hand is gone after a reboot)… set `FIREFOX_BUNDLE_ID` to `org.mozilla.nightly` or `org.mozilla.firefoxdeveloperedition` to target another build. On Linux it needs `python3`, wraps them in `{"policies": …}` and writes `/etc/firefox/policies/policies.json`, which the `.deb`, Snap and Mozilla tarball builds all read. Policies are documented in Mozilla’s [policy templates](https://mozilla.github.io/policy-templates/) and the [Firefox administrator reference](https://firefox-admin-docs.mozilla.org/).
+
+[firefox-policies.ps1](./firefox-policies.ps1) requires Windows PowerShell 5.1 or later. It reads the shared policy file next to the script unless `-PolicyFile` points elsewhere. `-Exclude` takes a comma-separated list of top-level policy names. The script writes UTF-8 `distribution\policies.json` [next to the Firefox executable](https://firefox-admin-docs.mozilla.org/guides/policies-configuration/#configuring-firefox-using-policiesjson), so policies apply to every profile using that installation. An existing policy file is saved as `policies.json.pre-guide` and kept through updates until uninstall restores it. Windows Group Policy can take precedence over the JSON file.
 
 ### Quirks
 
